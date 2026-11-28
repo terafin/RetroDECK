@@ -417,7 +417,7 @@ awk 'BEGIN{del=0}
 # Create a flathub.json file specifying the architecture
 cat << EOF >> flathub.json
 {
-"only-arches": ["x86_64"]
+"only-arches": ["x86_64", "aarch64"]
 }
 EOF
 
