@@ -72,7 +72,9 @@ if [[ "$CICD" != "true" ]]; then
         if [[ "$IS_COOKER" == "true" ]]; then echo "1"; else echo "2"; fi
     )}
 else
-    components_source=""
+    # COMPONENTS_PROVIDED=1: CI already placed the component archives in COMPONENTS_DIR
+    # (an aarch64 build fed from a components CI run, before those are released).
+    if [[ "${COMPONENTS_PROVIDED:-}" == "1" ]]; then components_source="4"; else components_source=""; fi
 fi
 
 if [[ "$components_source" == "3" ]]; then
