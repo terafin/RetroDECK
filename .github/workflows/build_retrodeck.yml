@@ -308,6 +308,74 @@ jobs:
             ${{ env.OUT_FOLDER }}/*
             components/components_version_list.md
 
+  # Build RetroDECK for aarch64 natively on an ARM runner.
+  # Produces its own artifact; the x86_64 job and the publish steps are unaffected.
+  Build_RetroDECK_aarch64:
+    runs-on: ubuntu-24.04-arm
+
+    steps:
+      - name: Free Disk Space (Ubuntu)
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: true
+
+      - name: Clone RetroDECK repo
+        uses: actions/checkout@v6
+        with:
+          submodules: true
+
+      - name: "Build Flatpak (aarch64)"
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == "refs/heads/main" ]]; then
+            /bin/bash ./retrodeck_builder.sh --cicd
+          else
+            /bin/bash ./retrodeck_builder.sh --cicd --no-artifacts
+          fi
+
+      # Same file names as the x86_64 build, so tag them with the arch
+      - name: Add arch to output names
+        run: |
+          for file in "${OUT_FOLDER}"/RetroDECK*; do
+            [ -f "$file" ] || continue
+            base=$(basename "$file")
+            case "$base" in
+              *.flatpak) new="${base%.flatpak}-aarch64.flatpak" ;;
+              *.tar.gz)  new="${base%.tar.gz}-aarch64.tar.gz" ;;
+              *)         new="${base%.*}-aarch64.${base##*.}" ;;
+            esac
+            mv -v "$file" "${OUT_FOLDER}/$new"
+          done
+
+      - name: Split artifacts
+        run: |
+          for file in "${OUT_FOLDER}"/*; do
+            if [ -f "$file" ]; then
+              size_bytes=$(stat -c%s "$file")
+              if [ "$size_bytes" -ge $((2 * 1024 * 1024 * 1024)) ]; then
+                echo "Compressing and splitting $file (size: $size_bytes bytes) with 7z..."
+                7z a -t7z -v1900m "${file}.7z" "$file"
+                rm -f "$file"
+              fi
+            fi
+          done
+          ls -la "${OUT_FOLDER}"
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: retrodeck-artifacts-aarch64
+          include-hidden-files: true
+          path: |
+            ${{ env.OUT_FOLDER }}/*
+            components/components_version_list.md
+
   GitHub-publish:
     runs-on: ubuntu-latest
     needs: [Build_RetroDECK]
