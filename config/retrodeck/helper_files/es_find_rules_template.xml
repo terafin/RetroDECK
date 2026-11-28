@@ -41,6 +41,11 @@ For further details, refer to the following resources:
                 ~/.local/share/applications/RetroArch-Linux-x86_64.AppImage.home/.config/retroarch/cores</entry>
             <entry>~/.local/bin/RetroArch-Linux-x86_64.AppImage.home/.config/retroarch/cores</entry>
             <entry>~/bin/RetroArch-Linux-x86_64.AppImage.home/.config/retroarch/cores</entry>
+            <entry>~/Applications/RetroArch-Linux-aarch64.AppImage.home/.config/retroarch/cores</entry>
+            <entry>
+                ~/.local/share/applications/RetroArch-Linux-aarch64.AppImage.home/.config/retroarch/cores</entry>
+            <entry>~/.local/bin/RetroArch-Linux-aarch64.AppImage.home/.config/retroarch/cores</entry>
+            <entry>~/bin/RetroArch-Linux-aarch64.AppImage.home/.config/retroarch/cores</entry>
              Flatpak package
             <entry>~/.var/app/org.libretro.RetroArch/config/retroarch/cores</entry>
              Snap package
@@ -48,6 +53,7 @@ For further details, refer to the following resources:
             <entry>~/snap/retroarch/current/.config/retroarch/cores</entry>
              Ubuntu and Linux Mint repository
             <entry>/usr/lib/x86_64-linux-gnu/libretro</entry>
+            <entry>/usr/lib/aarch64-linux-gnu/libretro</entry>
              Fedora repository
             <entry>/usr/lib64/libretro</entry>
              Manjaro repository
