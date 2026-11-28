@@ -23,8 +23,35 @@ if [ ${#archives[@]} -eq 0 ]; then
   exit 1
 fi
 
+# Components are published as <component>.tar.gz for x86_64 and as
+# <component>-aarch64.tar.gz for aarch64. On x86_64 the -aarch64 archives are
+# ignored; on aarch64 only they are installed, under the plain component name,
+# and components that have no -aarch64 archive are skipped.
+build_arch="${FLATPAK_ARCH:-$(uname -m)}"
+arch_suffix=""
+if [[ "$build_arch" == "aarch64" ]]; then
+  arch_suffix="-aarch64"
+fi
+selected=()
 for archive in "${archives[@]}"; do
-  component_name="$(basename "${archive%.tar.gz}")"
+  if [[ "$build_arch" == "aarch64" ]]; then
+    if [[ "$archive" == *-aarch64.tar.gz ]]; then
+      selected+=("$archive")
+    elif [[ ! -e "${archive%.tar.gz}-aarch64.tar.gz" ]]; then
+      echo "Skipping component $(basename "${archive%.tar.gz}"): no aarch64 build (no ${archive%.tar.gz}-aarch64.tar.gz)."
+    fi
+  elif [[ "$archive" != *-aarch64.tar.gz ]]; then
+    selected+=("$archive")
+  fi
+done
+archives=("${selected[@]}")
+if [ ${#archives[@]} -eq 0 ]; then
+  echo "Error: No $build_arch components found in components directory."
+  exit 1
+fi
+
+for archive in "${archives[@]}"; do
+  component_name="$(basename "${archive%"$arch_suffix".tar.gz}")"
   component_path="${FLATPAK_DEST}/retrodeck/components/${component_name}"
 
   echo "-------------------------------------"
