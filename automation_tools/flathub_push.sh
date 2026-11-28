@@ -284,7 +284,15 @@ if [ "${#assets[@]}" -gt 0 ]; then
       fi
     fi
 
-    sources_entries+="        - type: file\n          url: ${url}\n          sha256: ${sha}\n          dest: components\n"
+    # <component>-aarch64.tar.gz is the aarch64 build of <component>.tar.gz: fetch each only for its arch
+    arch_entry=""
+    if [[ "$name" == *-aarch64.tar.gz ]]; then
+      arch_entry="          only-arches:\n            - aarch64\n"
+    elif [[ "$name" == *.tar.gz ]]; then
+      arch_entry="          only-arches:\n            - x86_64\n"
+    fi
+
+    sources_entries+="        - type: file\n${arch_entry}          url: ${url}\n          sha256: ${sha}\n          dest: components\n"
   done
 
   # Ensure a trailing newline after the generated entries so the next manifest section is separated
