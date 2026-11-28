@@ -9,6 +9,7 @@
 
 flatpak_system_runtimes_root="/var/lib/flatpak/runtime"
 flatpak_user_runtimes_root="$HOME/.local/share/flatpak/runtime"
+host_arch="$(uname -m)"
 
 component_libs_file="./component_libs.json"
 component_libs='[]'
@@ -50,13 +51,13 @@ while read -r lib; do
   # PHASE 1 - Locating component dependency
 
   # Check if lib is already provided by RetroDECK runtime
-  if [[ -d "$flatpak_user_runtimes_root/org.freedesktop.Platform/x86_64/$retrodeck_runtime_version" ]]; then
-    if [[ -n $(find "$flatpak_user_runtimes_root/org.freedesktop.Platform/x86_64/$retrodeck_runtime_version/active/files" -name "$lib") ]]; then
+  if [[ -d "$flatpak_user_runtimes_root/org.freedesktop.Platform/$host_arch/$retrodeck_runtime_version" ]]; then
+    if [[ -n $(find "$flatpak_user_runtimes_root/org.freedesktop.Platform/$host_arch/$retrodeck_runtime_version/active/files" -name "$lib") ]]; then
       echo "Library $lib found in RetroDECK base runtime, skipping..."
       continue
     fi
-  elif [[ -d "$flatpak_system_runtimes_root/org.freedesktop.Platform/x86_64/$retrodeck_runtime_version" ]]; then
-    if [[ -n $(find "$flatpak_system_runtimes_root/org.freedesktop.Platform/x86_64/$retrodeck_runtime_version/active/files" -name "$lib") ]]; then
+  elif [[ -d "$flatpak_system_runtimes_root/org.freedesktop.Platform/$host_arch/$retrodeck_runtime_version" ]]; then
+    if [[ -n $(find "$flatpak_system_runtimes_root/org.freedesktop.Platform/$host_arch/$retrodeck_runtime_version/active/files" -name "$lib") ]]; then
       echo "Library $lib found in RetroDECK base runtime, skipping..."
       continue
     fi
@@ -73,9 +74,9 @@ while read -r lib; do
         qt_version="$latest_kde6_runtime_version"
       fi
     fi
-    found_lib_path=$(find "$flatpak_user_runtimes_root/$runtime_name/x86_64/$qt_version/active/files" -name "$lib" 2>/dev/null)
+    found_lib_path=$(find "$flatpak_user_runtimes_root/$runtime_name/$host_arch/$qt_version/active/files" -name "$lib" 2>/dev/null)
     if [[ ! -n "$found_lib_path" ]]; then # If library was not found in a user-mode runtime
-      found_lib_path=$(find "$flatpak_system_runtimes_root/$runtime_name/x86_64/$qt_version/active/files" -name "$lib" 2>/dev/null)
+      found_lib_path=$(find "$flatpak_system_runtimes_root/$runtime_name/$host_arch/$qt_version/active/files" -name "$lib" 2>/dev/null)
     fi
     if [[ ! -n "$found_lib_path" ]]; then
       echo "ERROR: Library $lib could not be found in the expected KDE runtime, the runtime may not be installed."
@@ -91,14 +92,14 @@ while read -r lib; do
     if [[ -n "$(find "$flatpak_user_runtimes_root" -name "$lib" 2>/dev/null)" ]]; then # Library was found in some user-mode Flatpak runtime
       found_lib_runtime=$(find "$flatpak_user_runtimes_root" -name "$lib" | awk -F/ '{print $8, $10}' | sort -k1,1 -k2,2Vr | head -n1)
       read runtime_name runtime_version <<< "$found_lib_runtime"
-      found_lib_path=$(find "$flatpak_user_runtimes_root/$runtime_name/x86_64/$runtime_version/active/files" -name "$lib")
+      found_lib_path=$(find "$flatpak_user_runtimes_root/$runtime_name/$host_arch/$runtime_version/active/files" -name "$lib")
       json_obj=$(jq -n --arg lib "$lib" --arg runtime_name "$runtime_name" --arg runtime_version "$runtime_version" --arg dest "$default_dest" '{ library: $lib, runtime_name: $runtime_name, runtime_version: $runtime_version, dest: $dest }')
       component_libs=$(jq --argjson new_obj "$json_obj" '. + [$new_obj]' <<< "$component_libs")
       lib_found="true"
     elif [[ -n "$(find "$flatpak_system_runtimes_root" -name "$lib" 2>/dev/null)" ]]; then
       found_lib_runtime=$(find "$flatpak_system_runtimes_root" -name "$lib" | awk -F/ '{print $6, $8}' | sort -k1,1 -k2,2Vr | head -n1)
       read runtime_name runtime_version <<< "$found_lib_runtime"
-      found_lib_path=$(find "$flatpak_system_runtimes_root/$runtime_name/x86_64/$runtime_version/active/files" -name "$lib")
+      found_lib_path=$(find "$flatpak_system_runtimes_root/$runtime_name/$host_arch/$runtime_version/active/files" -name "$lib")
       json_obj=$(jq -n --arg lib "$lib" --arg runtime_name "$runtime_name" --arg runtime_version "$runtime_version" --arg dest "$default_dest" '{ library: $lib, runtime_name: $runtime_name, runtime_version: $runtime_version, dest: $dest }')
       component_libs=$(jq --argjson new_obj "$json_obj" '. + [$new_obj]' <<< "$component_libs")
       lib_found="true"
@@ -130,13 +131,13 @@ while read -r lib; do
     fi
 
     # Check if lib dependency is already provided by RetroDECK runtime
-    if [[ -d "$flatpak_user_runtimes_root/org.freedesktop.Platform/x86_64/$retrodeck_runtime_version" ]]; then
-      if [[ -n $(find "$flatpak_user_runtimes_root/org.freedesktop.Platform/x86_64/$retrodeck_runtime_version/active/files" -name "$lib_dep") ]]; then
+    if [[ -d "$flatpak_user_runtimes_root/org.freedesktop.Platform/$host_arch/$retrodeck_runtime_version" ]]; then
+      if [[ -n $(find "$flatpak_user_runtimes_root/org.freedesktop.Platform/$host_arch/$retrodeck_runtime_version/active/files" -name "$lib_dep") ]]; then
         echo "Library dependency $lib_dep found in RetroDECK base runtime, skipping..."
         continue
       fi
-    elif [[ -d "$flatpak_system_runtimes_root/org.freedesktop.Platform/x86_64/$retrodeck_runtime_version" ]]; then
-      if [[ -n $(find "$flatpak_system_runtimes_root/org.freedesktop.Platform/x86_64/$retrodeck_runtime_version/active/files" -name "$lib_dep") ]]; then
+    elif [[ -d "$flatpak_system_runtimes_root/org.freedesktop.Platform/$host_arch/$retrodeck_runtime_version" ]]; then
+      if [[ -n $(find "$flatpak_system_runtimes_root/org.freedesktop.Platform/$host_arch/$retrodeck_runtime_version/active/files" -name "$lib_dep") ]]; then
         echo "Library dependency $lib_dep found in RetroDECK base runtime, skipping..."
         continue
       fi
@@ -153,9 +154,9 @@ while read -r lib; do
           qt_version="$latest_kde6_runtime_version"
         fi
       fi
-      found_lib_dep_path=$(find "$flatpak_user_runtimes_root/$runtime_name/x86_64/$qt_version/active/files" -name "$lib_dep" 2>/dev/null)
+      found_lib_dep_path=$(find "$flatpak_user_runtimes_root/$runtime_name/$host_arch/$qt_version/active/files" -name "$lib_dep" 2>/dev/null)
       if [[ ! -n "$found_lib_dep_path" ]]; then # If library was not found in a user-mode runtime
-        found_lib_dep_path=$(find "$flatpak_system_runtimes_root/$runtime_name/x86_64/$qt_version/active/files" -name "$lib" 2>/dev/null)
+        found_lib_dep_path=$(find "$flatpak_system_runtimes_root/$runtime_name/$host_arch/$qt_version/active/files" -name "$lib" 2>/dev/null)
       fi
       if [[ ! -n "$found_lib_dep_path" ]]; then
         echo "ERROR: Library dependency $lib_dep could not be found in the expected KDE runtime, the runtime may not be installed."

@@ -32,6 +32,8 @@ gather_libraries() {
   local gathered_libs_dest_root="./shared-libs"
   local flatpak_runtime_dir="/var/lib/flatpak/runtime"
   local current_rd_runtime="24.08"  # TODO: automate the extraction of the current RetroDECK runtime version
+  local host_arch
+  host_arch="$(uname -m)"
   local work_dir_override=""
 
   while [[ $# -gt 0 ]]; do
@@ -120,8 +122,8 @@ gather_libraries() {
       fi
       if [[ -n $qt_version ]]; then
         if [[ $lib_type == "qt_plugin" ]]; then
-          log i  "Looking for Qt plugin at $flatpak_runtime_dir/org.kde.Platform/x86_64/$qt_version/active/files/lib/plugins/$lib" "$logfile"
-          if [[ -e "$flatpak_runtime_dir/org.kde.Platform/x86_64/$qt_version/active/files/lib/plugins/$lib" ]]; then
+          log i  "Looking for Qt plugin at $flatpak_runtime_dir/org.kde.Platform/$host_arch/$qt_version/active/files/lib/plugins/$lib" "$logfile"
+          if [[ -e "$flatpak_runtime_dir/org.kde.Platform/$host_arch/$qt_version/active/files/lib/plugins/$lib" ]]; then
             if [[ ! -n "$lib_dest" ]]; then
                 if [[ -n "$lib_subfolder" ]]; then
                   lib_dest="$gathered_libs_dest_root/$lib_subfolder/plugins/$lib/"
@@ -138,18 +140,18 @@ gather_libraries() {
                 mkdir -p "$lib_dest"
               fi
               log i  "Qt plugin not found in destination location $lib_dest, copying..." "$logfile"
-              cp -ar "$flatpak_runtime_dir/org.kde.Platform/x86_64/$qt_version/active/files/lib/plugins/$lib/"* "$lib_dest"
+              cp -ar "$flatpak_runtime_dir/org.kde.Platform/$host_arch/$qt_version/active/files/lib/plugins/$lib/"* "$lib_dest"
               ((copied_libs++))
               copied_list="$copied_list$lib (Qt plugin copied to $lib_dest)\n"
             fi
           else
             log w  "ERROR: Qt plugin folder not found at expected location." "$logfile"
             ((failed_libs++))
-            failed_list="$failed_list$lib (Qt plugin not found at $flatpak_runtime_dir/org.kde.Platform/x86_64/$qt_version/active/files/lib/plugins/$lib)\n"
+            failed_list="$failed_list$lib (Qt plugin not found at $flatpak_runtime_dir/org.kde.Platform/$host_arch/$qt_version/active/files/lib/plugins/$lib)\n"
           fi
         else
-          log i  "Looking for Qt lib at $flatpak_runtime_dir/org.kde.Platform/x86_64/$qt_version/active/files/lib/x86_64-linux-gnu/$lib" "$logfile"
-          if [[ -e "$flatpak_runtime_dir/org.kde.Platform/x86_64/$qt_version/active/files/lib/x86_64-linux-gnu/$lib" ]]; then
+          log i  "Looking for Qt lib at $flatpak_runtime_dir/org.kde.Platform/$host_arch/$qt_version/active/files/lib/$host_arch-linux-gnu/$lib" "$logfile"
+          if [[ -e "$flatpak_runtime_dir/org.kde.Platform/$host_arch/$qt_version/active/files/lib/$host_arch-linux-gnu/$lib" ]]; then
             if [[ ! -n "$lib_dest" ]]; then
                 if [[ -n "$lib_subfolder" ]]; then
                   lib_dest="$gathered_libs_dest_root/$lib_subfolder"
@@ -166,14 +168,14 @@ gather_libraries() {
                 mkdir -p "$lib_dest"
               fi
               log i  "Library not found in destination location $lib_dest, copying..."
-              cp -a "$flatpak_runtime_dir/org.kde.Platform/x86_64/$qt_version/active/files/lib/x86_64-linux-gnu/$lib"* "$lib_dest/" "$logfile"
+              cp -a "$flatpak_runtime_dir/org.kde.Platform/$host_arch/$qt_version/active/files/lib/$host_arch-linux-gnu/$lib"* "$lib_dest/" "$logfile"
               ((copied_libs++))
               copied_list="$copied_list$lib (Qt lib copied to $lib_dest)\n"
             fi
           else
             log w  "\"$lib\" not found at expected location." "$logfile"
             ((failed_libs++))
-            failed_list="$failed_list$lib (Qt lib not found at $flatpak_runtime_dir/org.kde.Platform/x86_64/$qt_version/active/files/lib/x86_64-linux-gnu/$lib)\n"
+            failed_list="$failed_list$lib (Qt lib not found at $flatpak_runtime_dir/org.kde.Platform/$host_arch/$qt_version/active/files/lib/$host_arch-linux-gnu/$lib)\n"
           fi
         fi
         continue
@@ -190,7 +192,7 @@ gather_libraries() {
           lib_src="$work_dir_override/$lib_src"
         fi
       else
-        lib_src="$flatpak_runtime_dir/$current_rd_runtime/active/files/lib/x86_64-linux-gnu"
+        lib_src="$flatpak_runtime_dir/$current_rd_runtime/active/files/lib/$host_arch-linux-gnu"
       fi
       
       log i  "Looking for lib at $lib_src/$lib" "$logfile"
