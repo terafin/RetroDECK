@@ -203,7 +203,25 @@ else
     # Output version info to components/components-version (single-line tag for CI use)
     echo "$release_tag" > "$COMPONENTS_DIR/components-version"
 
+    # Tarballs are <component>.tar.gz for x86_64 and <component>-aarch64.tar.gz for aarch64.
+    # Download only the current arch's tarballs (and their .sha) plus the arch-independent assets.
+    build_arch="${FLATPAK_ARCH:-$(uname -m)}"
+    asset_names=$(echo "$release_json" | jq -r '.assets[].name')
+    if [[ "$build_arch" == "aarch64" ]]; then
+        echo "Fetching aarch64 components (<component>-aarch64.tar.gz)."
+    fi
+
     echo "$release_json" | jq -r '.assets[] | select(.name | test("source") | not) | "\(.browser_download_url) \(.name)"' | while read -r url name; do
+    if [[ "$build_arch" == "aarch64" ]]; then
+        if [[ "$name" =~ \.tar\.gz(\.sha)?$ && ! "$name" =~ -aarch64\.tar\.gz(\.sha)?$ ]]; then
+            if [[ "$name" == *.tar.gz ]] && ! grep -qxF "${name%.tar.gz}-aarch64.tar.gz" <<< "$asset_names"; then
+                echo "Skipping component ${name%.tar.gz}: no aarch64 build in this release."
+            fi
+            continue
+        fi
+    elif [[ "$name" =~ -aarch64\.tar\.gz(\.sha)?$ ]]; then
+        continue
+    fi
     echo "Downloading $name..."
     curl -L "$url" -o "$COMPONENTS_DIR/$name"
 
